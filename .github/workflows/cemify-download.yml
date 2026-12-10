@@ -12,40 +12,25 @@ on:
         required: false
         default: "mp3"
         type: choice
-        options:
-          - mp3
-          - m4a
-          - flac
-          - opus
-          - wav
+        options: [mp3, m4a, flac, opus, wav]
       quality:
         description: "Audio bitrate / quality (kbps or best)"
         required: false
         default: "320"
         type: choice
-        options:
-          - "320"
-          - "256"
-          - "192"
-          - "128"
-          - best
+        options: ["320", "256", "192", "128", best]
       mode:
         description: "Treat link as single track, playlist, or auto-detect"
         required: false
         default: "auto"
         type: choice
-        options:
-          - auto
-          - single
-          - playlist
+        options: [auto, single, playlist]
       zip_playlist:
         description: "Compress playlist into a single .zip archive"
         required: false
         default: "true"
         type: choice
-        options:
-          - "true"
-          - "false"
+        options: ["true", "false"]
 
 permissions:
   contents: read

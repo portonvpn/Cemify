@@ -26,7 +26,7 @@ on:
         type: choice
         options: [auto, single, playlist]
       zip_playlist:
-        description: "Compress playlist into a single .zip archive"
+        description: "Package playlist into a single .zip archive"
         required: false
         default: "true"
         type: choice
@@ -39,24 +39,31 @@ permissions:
 jobs:
   download-audio:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
-      - name: Install system audio tools
+      - name: Setup fast audio tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg zip python3-pip jq
-          python3 -m pip install --upgrade yt-dlp
+          sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+          sudo chmod a+rx /usr/local/bin/yt-dlp
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
 
       - name: Prepare workspace & inspect target
         id: inspect
         env:
           INPUT_URL: ${{ inputs.url }}
           INPUT_MODE: ${{ inputs.mode }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
-          mkdir -p cemify_output cemify_bundle
-          IS_PLAYLIST="false"
+          mkdir -p cemify_output
+          if [ -n "$YT_COOKIES" ]; then
+            printf '%s\n' "$YT_COOKIES" > ./cookies.txt
+          fi
 
+          IS_PLAYLIST="false"
           if [[ "$INPUT_URL" == ytsearch* ]]; then
             IS_PLAYLIST="false"
           elif [ "$INPUT_MODE" = "playlist" ]; then
@@ -64,16 +71,10 @@ jobs:
           elif [ "$INPUT_MODE" = "auto" ]; then
             if echo "$INPUT_URL" | grep -qiE '(list=|/sets/|/playlist|/album)'; then
               IS_PLAYLIST="true"
-            else
-              COUNT=$(yt-dlp --flat-playlist --dump-single-json --no-warnings "$INPUT_URL" 2>/dev/null | jq '.entries | length // 1' || echo "1")
-              if [ "$COUNT" -gt 1 ]; then
-                IS_PLAYLIST="true"
-              fi
             fi
           fi
 
           echo "is_playlist=$IS_PLAYLIST" >> "$GITHUB_OUTPUT"
-          echo "Detected playlist mode: $IS_PLAYLIST"
 
       - name: Download single track or playlist
         env:
@@ -87,60 +88,71 @@ jobs:
             QUALITY_FLAG="${INPUT_QUALITY}K"
           fi
 
+          COOKIE_ARGS=""
+          if [ -s ./cookies.txt ]; then
+            COOKIE_ARGS="--cookies ./cookies.txt"
+          fi
+
+          COMMON_ARGS="--js-runtimes node --extractor-args youtube:player_client=tv,android_vr,web --concurrent-fragments 8 --no-warnings $COOKIE_ARGS"
+
           if [ "$IS_PLAYLIST" = "true" ]; then
-            yt-dlp \
+            yt-dlp $COMMON_ARGS \
               --yes-playlist \
               --ignore-errors \
               --extract-audio \
               --audio-format "$INPUT_FORMAT" \
               --audio-quality "$QUALITY_FLAG" \
-              --embed-thumbnail \
               --add-metadata \
               --output "cemify_output/%(playlist_title|Cemify_Playlist)s/%(playlist_index&{:02d} - |)s%(title)s.%(ext)s" \
               "$INPUT_URL"
           else
-            yt-dlp \
+            if ! yt-dlp $COMMON_ARGS \
               --no-playlist \
               --extract-audio \
               --audio-format "$INPUT_FORMAT" \
               --audio-quality "$QUALITY_FLAG" \
-              --embed-thumbnail \
               --add-metadata \
               --output "cemify_output/%(title)s.%(ext)s" \
-              "$INPUT_URL"
+              "$INPUT_URL"; then
+
+              if [[ "$INPUT_URL" == ytsearch1:* ]]; then
+                QUERY="${INPUT_URL#ytsearch1:}"
+                echo "Falling back to SoundCloud search for: $QUERY"
+                yt-dlp --no-playlist --no-warnings \
+                  --extract-audio \
+                  --audio-format "$INPUT_FORMAT" \
+                  --audio-quality "$QUALITY_FLAG" \
+                  --add-metadata \
+                  --output "cemify_output/%(title)s.%(ext)s" \
+                  "scsearch1:$QUERY"
+              else
+                exit 1
+              fi
+            fi
           fi
 
-      - name: Package playlist archive or single track
-        id: package
+      - name: Verify downloaded files
+        id: verify
         env:
           IS_PLAYLIST: ${{ steps.inspect.outputs.is_playlist }}
-          INPUT_ZIP: ${{ inputs.zip_playlist }}
         run: |
           FILE_COUNT=$(find cemify_output -type f | wc -l)
           echo "Downloaded $FILE_COUNT file(s)"
-
           if [ "$FILE_COUNT" -eq 0 ]; then
             echo "No audio files were downloaded."
             exit 1
           fi
 
           if [ "$IS_PLAYLIST" = "true" ] || [ "$FILE_COUNT" -gt 1 ]; then
-            if [ "$INPUT_ZIP" = "true" ]; then
-              ARCHIVE_NAME="cemify-playlist-${{ github.run_id }}.zip"
-              (cd cemify_output && zip -r -9 "../cemify_bundle/${ARCHIVE_NAME}" .)
-              echo "artifact_name=cemify-playlist-${{ github.run_id }}" >> "$GITHUB_OUTPUT"
-              echo "artifact_path=cemify_bundle/${ARCHIVE_NAME}" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
+            echo "artifact_name=cemify-playlist-${{ github.run_id }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "artifact_name=cemify-track-${{ github.run_id }}" >> "$GITHUB_OUTPUT"
           fi
-
-          cp -r cemify_output/* cemify_bundle/
-          echo "artifact_name=cemify-track-${{ github.run_id }}" >> "$GITHUB_OUTPUT"
-          echo "artifact_path=cemify_bundle" >> "$GITHUB_OUTPUT"
 
       - name: Upload Cemify audio artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.package.outputs.artifact_name }}
-          path: ${{ steps.package.outputs.artifact_path }}
+          name: ${{ steps.verify.outputs.artifact_name }}
+          path: cemify_output
+          compression-level: 1
           retention-days: 7

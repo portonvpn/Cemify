@@ -1,0 +1,8 @@
+{
+  "name": "Cemify",
+  "description": "Lightweight Apple Music-inspired audio browser, studio player, and GitHub Actions playlist & track downloader.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

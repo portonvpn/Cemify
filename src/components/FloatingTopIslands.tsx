@@ -73,7 +73,7 @@ export const FloatingTopIslands: React.FC<FloatingTopIslandsProps> = ({
           )}
         </form>
 
-        {/* Island 3: Desktop Browse + Downloads ONLY */}
+        {/* Island 3: Desktop Browse + Download music ONLY */}
         <nav
           aria-label="Primary navigation"
           className="hidden md:flex pointer-events-auto items-center gap-1 p-1.5 rounded-2xl bg-[#16161C]/88 backdrop-blur-2xl border border-white/[0.1] shadow-lg shrink-0"
@@ -119,7 +119,7 @@ export const FloatingTopIslands: React.FC<FloatingTopIslandsProps> = ({
                 activeTab === 'downloads' ? 'text-[#FA233B]' : ''
               }`}
             />
-            <span className="relative z-10">Downloads</span>
+            <span className="relative z-10">Download music</span>
             {downloadsCount > 0 && (
               <span className="relative z-10 font-mono text-[11px] tabular-nums text-zinc-300">
                 {downloadsCount}
@@ -148,7 +148,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     {id: 'search', label: 'Search', icon: <Search className="w-4 h-4" />},
     {
       id: 'downloads',
-      label: 'Downloads',
+      label: 'Download music',
       icon: <Download className="w-4 h-4" />,
       count: downloadsCount > 0 ? downloadsCount : undefined,
     },
@@ -166,7 +166,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             key={item.id}
             type="button"
             onClick={() => onSelectMobileTab(item.id)}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors whitespace-nowrap px-1 ${
               active ? 'text-[#FA233B]' : 'text-zinc-400 hover:text-white'
             }`}
           >
@@ -178,7 +178,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 </span>
               )}
             </div>
-            <span>{item.label}</span>
+            <span className="truncate max-w-full">{item.label}</span>
           </button>
         );
       })}

@@ -20,18 +20,10 @@ export interface DownloadRecord {
   id: string;
   title: string;
   subtitle: string;
-  kind: 'GitHub Action MP3' | 'GitHub Action ZIP' | 'Preview Clip (M4A)' | 'Local Audio';
+  kind: 'MP3 Track' | 'Playlist ZIP' | 'Preview Clip' | 'Local Audio';
   format: string;
   timestamp: string;
   status: 'Completed' | 'Queued' | 'Failed';
-}
-
-export interface GitHubRunnerConfig {
-  configured: boolean;
-  hasServerToken: boolean;
-  owner: string;
-  repo: string;
-  workflowFile: string;
 }
 
 export interface LinkInspection {
@@ -41,6 +33,7 @@ export interface LinkInspection {
   title: string;
   author: string;
   thumbnailUrl: string | null;
+  trackCount?: number;
 }
 
 export interface GitHubWorkflowRun {
@@ -54,10 +47,20 @@ export interface GitHubWorkflowRun {
   run_number: number;
 }
 
+export interface WorkflowJobStep {
+  name: string;
+  status: string;
+  conclusion: string | null;
+  number: number;
+  started_at: string | null;
+  completed_at: string | null;
+}
+
 export interface GitHubArtifact {
-  id: number;
+  id: number | string;
   name: string;
   size_in_bytes: number;
-  expired: boolean;
-  created_at: string;
+  expired?: boolean;
+  created_at?: string;
+  format?: string;
 }

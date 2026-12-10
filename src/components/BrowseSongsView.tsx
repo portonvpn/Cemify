@@ -1,5 +1,5 @@
 import React, {useRef} from 'react';
-import {Download, Pause, Play, RefreshCw, Rocket, Search, Upload, X} from 'lucide-react';
+import {Download, Pause, Play, RefreshCw, Search, Upload, X} from 'lucide-react';
 import {Track} from '../types';
 import {GENRE_FILTERS} from '../data/catalog';
 import {formatDuration} from './PlayerBar';
@@ -88,7 +88,7 @@ export const BrowseSongsView: React.FC<BrowseSongsViewProps> = ({
                 : activeGenre}
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-              Instant 30-second previews powered by iTunes · 1-click full MP3 via GitHub Actions.
+              Instant previews and one-click song downloads.
             </p>
           </div>
 
@@ -117,7 +117,7 @@ export const BrowseSongsView: React.FC<BrowseSongsViewProps> = ({
           </div>
         </div>
 
-        {/* Genre Filter Pills (Interactive Tabs) */}
+        {/* Genre Filter Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {GENRE_FILTERS.map((genre) => {
             const active = activeGenre === genre && !searchQuery.trim();
@@ -259,10 +259,9 @@ export const BrowseSongsView: React.FC<BrowseSongsViewProps> = ({
                           type="button"
                           disabled={isSavingPreview}
                           onClick={() => onDownloadPreview(track)}
-                          title="Download 30s Apple CDN preview (.m4a)"
+                          title="Save 30s preview clip"
                           className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-zinc-300 disabled:opacity-50 transition-colors whitespace-nowrap"
                         >
-                          <Download className="w-3 h-3" />
                           <span>{isSavingPreview ? 'Saving...' : '30s'}</span>
                         </button>
 
@@ -270,11 +269,10 @@ export const BrowseSongsView: React.FC<BrowseSongsViewProps> = ({
                           type="button"
                           disabled={isDispatchingFull}
                           onClick={() => onDownloadFullMp3(track)}
-                          title="Download full MP3 via GitHub Actions"
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FA233B]/15 hover:bg-[#FA233B]/25 border border-[#FA233B]/30 text-xs font-medium text-[#FF6B7B] disabled:opacity-50 transition-colors whitespace-nowrap"
                         >
-                          <Rocket className="w-3 h-3" />
-                          <span>{isDispatchingFull ? 'Sending...' : 'Full MP3'}</span>
+                          <Download className="w-3 h-3" />
+                          <span>{isDispatchingFull ? 'Starting...' : 'Download'}</span>
                         </button>
                       </>
                     )}

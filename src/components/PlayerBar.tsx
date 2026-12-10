@@ -341,11 +341,11 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             <button
               type="button"
               onClick={() => onDownloadFullMp3(currentTrack)}
-              aria-label={`Download full MP3 for ${currentTrack.title}`}
+              aria-label={`Download ${currentTrack.title}`}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-xs font-medium text-white transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5 text-[#FA233B]" />
-              <span>Full MP3</span>
+              <span>Download</span>
             </button>
           )}
         </div>

@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AnimatePresence, motion} from 'motion/react';
 import {COVER_IMAGES} from './data/catalog';
-import {DownloadRecord, GitHubRunnerConfig, MainTab, MobileTab, Track} from './types';
+import {DownloadRecord, MainTab, MobileTab, Track} from './types';
 import {CemifyAudioEngine} from './utils/audioEngine';
 import {FloatingTopIslands, MobileBottomNav} from './components/FloatingTopIslands';
 import {BrowseSongsView} from './components/BrowseSongsView';
@@ -35,11 +35,14 @@ export default function App() {
   const [repeat, setRepeat] = useState(false);
 
   const [downloadingPreviewId, setDownloadingPreviewId] = useState<string | null>(null);
-  const [dispatchingTrackId, setDispatchingTrackId] = useState<string | null>(null);
   const [prefillDownloadQuery, setPrefillDownloadQuery] = useState<string | null>(null);
+  const [prefillMeta, setPrefillMeta] = useState<{
+    title: string;
+    artist: string;
+    coverUrl: string;
+  } | null>(null);
   const [downloadRecords, setDownloadRecords] = useState<DownloadRecord[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [ghConfig, setGhConfig] = useState<GitHubRunnerConfig | null>(null);
 
   const engineRef = useRef<CemifyAudioEngine | null>(null);
 
@@ -48,13 +51,6 @@ export default function App() {
     setTimeout(() => {
       setToastMessage((curr) => (curr === msg ? null : curr));
     }, 3200);
-  }, []);
-
-  useEffect(() => {
-    fetch('/api/github/config')
-      .then((r) => r.json())
-      .then((d: GitHubRunnerConfig) => setGhConfig(d))
-      .catch(() => {});
   }, []);
 
   const fetchChartsOrSearch = useCallback(async (genre: string, query: string) => {
@@ -270,7 +266,7 @@ export default function App() {
           id: `dl-${Date.now()}`,
           title: `${track.title} (30s Preview)`,
           subtitle: track.artist,
-          kind: 'Preview Clip (M4A)',
+          kind: 'Preview Clip',
           format: 'M4A',
           timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
           status: 'Completed',
@@ -285,54 +281,16 @@ export default function App() {
     }
   };
 
-  const handleDownloadFullMp3 = async (track: Track) => {
+  const handleDownloadFullMp3 = (track: Track) => {
     const queryTarget = `ytsearch1:${track.artist} - ${track.title}`;
-
-    if (!ghConfig?.configured) {
-      setPrefillDownloadQuery(queryTarget);
-      setActiveTab('downloads');
-      setMobileTab('downloads');
-      showToast('Connect your GitHub Repo & PAT in Downloads to fetch full MP3s.');
-      return;
-    }
-
-    setDispatchingTrackId(track.id);
-    try {
-      const res = await fetch('/api/github/dispatch', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          url: queryTarget,
-          format: 'mp3',
-          quality: '320',
-          mode: 'single',
-          zipPlaylist: false,
-        }),
-      });
-      if (!res.ok) {
-        setPrefillDownloadQuery(queryTarget);
-        setActiveTab('downloads');
-        setMobileTab('downloads');
-        showToast('Open Downloads tab to configure runner credentials.');
-        return;
-      }
-
-      setDownloadRecords((prev) => [
-        {
-          id: `dl-${Date.now()}`,
-          title: track.title,
-          subtitle: `${track.artist} · Full MP3 queued`,
-          kind: 'GitHub Action MP3',
-          format: 'MP3',
-          timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
-          status: 'Queued',
-        },
-        ...prev,
-      ]);
-      showToast(`Sent "${track.title}" to GitHub Actions`);
-    } finally {
-      setDispatchingTrackId(null);
-    }
+    setPrefillMeta({
+      title: track.title,
+      artist: track.artist,
+      coverUrl: track.coverUrl,
+    });
+    setPrefillDownloadQuery(queryTarget);
+    setActiveTab('downloads');
+    setMobileTab('downloads');
   };
 
   const handleImportLocalFiles = (files: FileList) => {
@@ -437,12 +395,16 @@ export default function App() {
                 onImportLocalFiles={handleImportLocalFiles}
                 onRetry={() => void fetchChartsOrSearch(activeGenre, searchQuery)}
                 downloadingPreviewId={downloadingPreviewId}
-                dispatchingTrackId={dispatchingTrackId}
+                dispatchingTrackId={null}
               />
             ) : (
               <DownloadsTabView
                 prefillQuery={prefillDownloadQuery}
-                onClearPrefill={() => setPrefillDownloadQuery(null)}
+                prefillMeta={prefillMeta}
+                onClearPrefill={() => {
+                  setPrefillDownloadQuery(null);
+                  setPrefillMeta(null);
+                }}
                 records={downloadRecords}
                 onAddDownloadRecord={(rec) => setDownloadRecords((prev) => [rec, ...prev])}
                 onClearRecords={() => setDownloadRecords([])}
